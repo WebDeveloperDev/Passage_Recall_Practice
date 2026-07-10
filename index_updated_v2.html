@@ -1,0 +1,206 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>TCS Recall</title>
+    <style>
+      body {
+        font-family: Arial;
+        background: #eef2f7;
+      }
+      .c {
+        max-width: 950px;
+        margin: 25px auto;
+        background: #fff;
+        padding: 25px;
+        border-radius: 10px;
+      }
+      .hidden {
+        display: none;
+      }
+      #passage {
+        background: #eef7ff;
+        border: 2px solid #1976d2;
+        padding: 20px;
+        min-height: 220px;
+      }
+      textarea {
+        width: 100%;
+        height: 240px;
+        margin-top: 15px;
+      }
+      button {
+        padding: 10px 20px;
+        margin-top: 15px;
+      }
+      pre {
+        white-space: pre-wrap;
+        background: #111;
+        color: #0f0;
+        padding: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="c">
+      <div id="instructions">
+        <h1>TCS NQT Passage Recall Practice</h1>
+        <h3>Instructions</h3>
+        <ul>
+          <li>Read each passage for <b>30 seconds</b>.</li>
+          <li>Then recall it in <b>90 seconds</b>.</li>
+          <li>No button is shown during reading.</li>
+          <li>
+            During writing you can click <b>Next Passage</b> if you finish
+            early.
+          </li>
+          <li>
+            At the end copy the generated prompt and paste it into ChatGPT or
+            any AI to evaluate your recall.
+          </li>
+        </ul>
+        <button id="startBtn">Start Practice</button>
+      </div>
+      <div id="progress"></div>
+      <div id="phase"></div>
+      <h2 id="timer"></h2>
+      <div id="passage" class="hidden"></div>
+      <textarea id="answer" class="hidden"></textarea><br /><button
+        id="nextBtn"
+        class="hidden"
+      >
+        Next Passage →
+      </button>
+      <pre id="output" class="hidden"></pre>
+      <button id="submitBtn" class="hidden">Submit Test</button>
+      <button id="copyBtn" class="hidden">Copy Output</button>
+    </div>
+    <script>
+      const READ = 30,
+        WRITE = 90;
+      const passages = [
+        `Priya always arrived at office ten minutes early. She believed the first hour of the day decided how the rest would go. Every morning she made a short list of three urgent tasks. Colleagues often asked her secret to staying calm under deadlines. She simply said that planning ahead removed most of the panic.`,
+        `During the annual tech fest, the power went out just before the final presentation. Students in the auditorium groaned, fearing the event was ruined. The organizing team quickly switched to backup generators within five minutes. The presenter continued as if nothing had happened. Judges later praised the team for handling the crisis so smoothly.`,
+        `Rohan submitted his project report without checking it twice. His manager returned it the same day, marked with several corrections. Feeling embarrassed, Rohan decided to always proofread his work from then on. He began reading every document aloud before submission. Within a month, his reports needed almost no corrections at all.`,
+        `The small town near the river had once thrown all its waste into the water. Fish began disappearing, and the water turned murky and unsafe. Local students started a cleanup drive every weekend. Within two years, fish returned and the river looked clear again. The town became a model for other villages nearby.`,
+        `Ankit was nervous before his first job interview at a software firm. He had researched the company thoroughly the night before. When asked about his weaknesses, he spoke honestly about his difficulty with public speaking. The interviewer appreciated his honesty rather than a rehearsed answer. Ankit was offered the position a week later.`,
+        `A farmer named Suresh installed sensors in his field to monitor soil moisture. The device sent alerts to his phone whenever water levels dropped too low. This helped him save nearly forty percent of his usual water usage. Neighboring farmers soon adopted the same technology. Crop yields across the village improved within a single season.`,
+        `Meera wanted to improve her English speaking skills before placements. She decided to speak only in English for one hour every evening. At first, she struggled to find the right words quickly. After three months of daily practice, she noticed she no longer translated sentences in her head. Her confidence during group discussions improved noticeably.`,
+        `Four engineering students were assigned a group project with a tight deadline. One member kept missing meetings, causing frustration among the rest. Instead of complaining, the team leader assigned him a smaller, independent task. This allowed him to contribute without disrupting the group's schedule. The project was completed on time and received the highest marks in class.`,
+        `A city introduced electric buses to reduce pollution from public transport. Initially, drivers complained that charging stations were too few. The municipal corporation added twenty new charging points within six months. Passenger complaints about noise and fumes dropped significantly. Other cities in the region began studying this model for their own transport systems.`,
+        `Vikram failed his first attempt at a coding competition and felt deeply discouraged. His mentor reminded him that most successful programmers had failed multiple times before succeeding. Vikram spent the next few weeks reviewing his mistakes carefully. He entered the same competition the following year with a stronger strategy. This time, he secured second place among two hundred participants.`,
+        `A startup launched a mobile app without testing it on real users first. Within days, users reported confusing navigation and frequent crashes. The founders decided to conduct feedback sessions with fifty test users. Based on the suggestions, they redesigned the interface completely. The updated app received far better reviews after relaunch.`,
+        `Kavya wanted to learn coding despite having no background in computer science. She enrolled in a free online course and practiced for two hours daily. Many nights she struggled with errors she could not understand. She joined an online forum where experienced coders helped her debug her programs. Within a year, she was confident enough to build her own small application.`,
+        `An employee discovered an accounting error that would benefit his company financially. Reporting it meant admitting a mistake made by his own team. He chose to inform his manager immediately despite the risk to his reputation. The company later commended him for his honesty in the annual review. His decision became an example cited during new employee training.`,
+        `A group of engineering graduates decided to teach basic computer skills in their home village. They collected old but working computers from friends and offices in the city. Classes were held twice a week in the local school after regular hours. Many villagers, especially women, learned to use computers for the first time. The initiative later received support from a state government grant.`,
+        `During a heavy storm, a tall but rigid tree snapped in half near the riverbank. A nearby bamboo plant, though thin, bent low and survived without damage. Villagers later used this as an example while teaching children about flexibility. They explained that being adaptable often mattered more than being strong. The lesson was included in a local school's moral education class.`,
+      ];
+      let i = 0,
+        res = [],
+        sec,
+        intv,
+        isWriting=false;
+      const g = (id) => document.getElementById(id);
+      g("startBtn").onclick = () => {
+        g("instructions").style.display = "none";
+        read();
+      };
+      g("nextBtn").onclick = () => {
+        clearInterval(intv);
+        save();
+      };
+      g("copyBtn").onclick = () =>
+        navigator.clipboard.writeText(g("output").textContent);
+
+      g("submitBtn").onclick = () => {
+        clearInterval(intv);
+        if(document.getElementById("instructions").style.display!=="none"){
+          return;
+        }
+        if(isWriting){
+          res.push({original: passages[i], recalled: g("answer").value.trim()});
+        }
+        finish();
+      };
+      function read() {
+        isWriting=false;
+        g("submitBtn").classList.remove("hidden");
+        g("progress").textContent =
+          "Passage " + (i + 1) + " / " + passages.length;
+        g("phase").textContent = "Reading Phase";
+        g("passage").classList.remove("hidden");
+        g("passage").textContent = passages[i];
+        g("answer").classList.add("hidden");
+        g("nextBtn").classList.add("hidden");
+        sec = READ;
+        g("timer").textContent = sec + " sec";
+        intv = setInterval(() => {
+          sec--;
+          g("timer").textContent = sec + " sec";
+          if (sec <= 0) {
+            clearInterval(intv);
+            write();
+          }
+        }, 1000);
+      }
+      function write() {
+        isWriting=true;
+        g("phase").textContent = "Recall Phase";
+        g("passage").innerHTML = "<h2>Recall the passage from memory</h2>";
+        g("answer").value = "";
+        g("answer").classList.remove("hidden");
+        g("nextBtn").classList.remove("hidden");
+        g("answer").focus();
+        sec = WRITE;
+        show();
+        intv = setInterval(() => {
+          sec--;
+          show();
+          if (sec <= 0) {
+            clearInterval(intv);
+            save();
+          }
+        }, 1000);
+      }
+      function show() {
+        let m = Math.floor(sec / 60),
+          s = String(sec % 60).padStart(2, "0");
+        g("timer").textContent = m + ":" + s;
+      }
+      function save() {
+        res.push({ original: passages[i], recalled: g("answer").value.trim() });
+        isWriting=false;
+        i++;
+        if (i < passages.length) read();
+        else finish();
+      }
+      function finish() {
+        g("progress").textContent = "Practice Completed";
+        g("phase").textContent = "";
+        g("timer").textContent = "✔";
+        g("passage").classList.add("hidden");
+        g("answer").classList.add("hidden");
+        g("nextBtn").classList.add("hidden");
+        g("output").classList.remove("hidden");
+        g("copyBtn").classList.remove("hidden");
+        g("submitBtn").classList.add("hidden");
+        let t =
+          "These are my TCS NQT Passage Recall practice records.\n\nI attempted "+res.length+" out of "+passages.length+" passages. Please evaluate ONLY the attempted passages.\n\nFor each passage provide:\n1. Recall Accuracy\n2. Missing Information\n3. Added Information\n4. Grammar\n5. Sentence Structure\n6. Similarity\n7. Score out of 10\n8. Suggestions for Improvement\n\n";
+        res.forEach((r, n) => {
+          t +=
+            "====================\nPASSAGE " +
+            (n + 1) +
+            "\n\nOriginal:\n" +
+            r.original +
+            "\n\nRecalled:\n" +
+            r.recalled +
+            "\n\n";
+        });
+        t +=
+          "\nCopy this entire prompt and paste it into ChatGPT or another AI to evaluate your recall performance.";
+        g("output").textContent = t;
+      }
+    </script>
+  </body>
+</html>

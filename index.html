@@ -40,6 +40,23 @@
         color: #0f0;
         padding: 15px;
       }
+      #submitBtn{
+        position:absolute;
+        top:20px;
+        right:20px;
+    
+        background:#d32f2f;
+        color:white;
+    
+        border:none;
+        border-radius:6px;
+        padding:10px 18px;
+    
+        font-size:15px;
+        font-weight:bold;
+    
+        cursor:pointer;
+    }
     </style>
   </head>
   <body>
@@ -113,15 +130,47 @@
       g("copyBtn").onclick = () =>
         navigator.clipboard.writeText(g("output").textContent);
 
-      g("submitBtn").onclick = () => {
-        clearInterval(intv);
-        if(document.getElementById("instructions").style.display!=="none"){
-          return;
-        }
-        if(isWriting){
-          res.push({original: passages[i], recalled: g("answer").value.trim()});
-        }
-        finish();
+    g("submitBtn").onclick = () => {
+
+          if(document.getElementById("instructions").style.display !== "none"){
+              return;
+          }
+      
+          const attempted = isWriting ? res.length + 1 : res.length;
+      
+          const confirmSubmit = confirm(
+      
+      `Are you sure you want to submit the test?
+      
+      You have attempted ${attempted} out of ${passages.length} passages.
+      
+      The evaluation will be based ONLY on the passages attempted so far.
+      
+      Click OK to submit the test.
+      Click Cancel to continue practicing.`
+      
+          );
+      
+          if(!confirmSubmit){
+              return;
+          }
+      
+          clearInterval(intv);
+      
+          if(isWriting){
+      
+              res.push({
+      
+                  original: passages[i],
+      
+                  recalled: g("answer").value.trim()
+      
+              });
+      
+          }
+      
+          finish();
+      
       };
       function read() {
         isWriting=false;
